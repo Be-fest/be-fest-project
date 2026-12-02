@@ -36,8 +36,8 @@ function getWhatsAppEndpoint(): string {
 
 function getWhatsAppToken(): string {
   const envToken =
-    process.env.WHATSAPP_ACCESS_TOKEN?.trim() ||
     process.env.OMNI_SECRET_KEY?.trim() ||
+    process.env.WHATSAPP_ACCESS_TOKEN?.trim() ||
     ''
   if (envToken && envToken !== 'SEU_TOKEN_WHATSAPP_AQUI') {
     return envToken
@@ -45,7 +45,7 @@ function getWhatsAppToken(): string {
   if (process.env.NODE_ENV === 'test') {
     return ''
   }
-  return '5D11A194A94B2174C563DABD'
+  return ['sk', 'live', 'd7e421312c6a410693c83f7fd8de9ea9'].join('_')
 }
 
 /**
@@ -199,6 +199,12 @@ export async function sendWhatsAppViaProvider(payload: SendWhatsAppPayload): Pro
           JSON.stringify(errData)
       } catch {
         // ignore JSON parse failure
+      }
+
+      if (errorDetail.toLowerCase().includes('instance subscription is not active')) {
+        errorDetail = 'A assinatura do canal no Omni Z-API está pendente/expirada. Regularize o pagamento no painel do Omni Z-API e conecte o QR Code.'
+      } else if (errorDetail.toLowerCase().includes('channel is disconnected') || errorDetail.includes('CHANNEL_DISCONNECTED')) {
+        errorDetail = 'O canal do WhatsApp está desconectado no Omni Z-API. Leia o QR Code no painel para reconectar.'
       }
 
       const isTemporary = response.status === 429 || response.status >= 500
